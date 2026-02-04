@@ -57,6 +57,7 @@ export async function loadActiveRateCard(): Promise<RateCard | null> {
         { data: consumables },
         { data: letterPrices },
         { data: finishRules },
+        { data: illuminationCosts },
     ] = await Promise.all([
         supabase.from('panel_prices').select('*').eq('pricing_set_id', psId),
         supabase.from('panel_finishes').select('*').eq('pricing_set_id', psId),
@@ -67,6 +68,7 @@ export async function loadActiveRateCard(): Promise<RateCard | null> {
         supabase.from('consumables').select('*').eq('pricing_set_id', psId),
         supabase.from('letter_price_table').select('*').eq('pricing_set_id', psId),
         supabase.from('letter_finish_rules').select('*').eq('pricing_set_id', psId),
+        supabase.from('illumination_cost_per_letter').select('*').eq('pricing_set_id', psId),
     ]);
 
     // Build normalised lookup maps
@@ -124,6 +126,12 @@ export async function loadActiveRateCard(): Promise<RateCard | null> {
         finishRulesByType.get(row.letter_type)!.add(row.allowed_finish);
     }
 
+    // Pre-calculated illumination costs per letter (from Excel with markup included)
+    const illuminationCostByHeight = new Map<number, number>();
+    for (const row of illuminationCosts || []) {
+        illuminationCostByHeight.set(row.height_mm, row.cost_pence);
+    }
+
     const rateCard: RateCard = {
         pricingSetId: psId,
         pricingSetName: pricingSet.name,
@@ -136,6 +144,7 @@ export async function loadActiveRateCard(): Promise<RateCard | null> {
         consumablesByKey,
         letterUnitPriceByTypeFinishHeight,
         finishRulesByType,
+        illuminationCostByHeight,
     };
 
     // Update cache

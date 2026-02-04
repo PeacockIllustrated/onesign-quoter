@@ -119,6 +119,8 @@ export interface RateCard {
     consumablesByKey: Map<string, number>;
     letterUnitPriceByTypeFinishHeight: Map<string, number>;
     finishRulesByType: Map<string, Set<string>>;
+    /** Pre-calculated illumination cost per letter (with markup included) */
+    illuminationCostByHeight: Map<number, number>;
 }
 
 // =============================================================================

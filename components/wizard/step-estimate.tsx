@@ -1,20 +1,68 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useWizard } from '@/lib/wizard-store';
+import { useEffect, useState, useMemo, useRef } from 'react';
+import { useWizard, getPrevStep } from '@/lib/wizard-store';
 import { calculateEstimateAction } from '@/lib/actions';
 import { StepContainer } from '@/components/ui/step-container';
-import { ArrowLeft, ArrowRight, Loader2 } from 'lucide-react';
-import { getProductType, type UseCase } from '@/lib/catalogue';
+import { ChevronLeft, ArrowRight, Loader2 } from 'lucide-react';
+import { getProductType, getPanelVinylTypeById, getVinylColourById, type UseCase } from '@/lib/catalogue';
 import type { WizardConfig } from '@/lib/schemas';
+
+/**
+ * Create a fingerprint of the config to detect changes.
+ * This ensures we recalculate when users go back and change options.
+ */
+function createConfigFingerprint(config: Partial<WizardConfig>): string {
+    // Include all pricing-relevant fields
+    const pricingFields = {
+        product_type: config.product_type,
+        presence: config.presence,
+        textLines: config.textLines,
+        textContent: config.textContent,
+        finish: config.finish,
+        size: config.size,
+        customSizeMm: config.customSizeMm,
+        illuminationType: config.illuminationType,
+        lightColour: config.lightColour,
+        panelVinylType: config.panelVinylType,
+        vinylColour: config.vinylColour,
+        tierMaterial: config.tierMaterial,
+        width_mm: config.width_mm,
+        height_mm: config.height_mm,
+        letter_type: config.letter_type,
+        letter_finish: config.letter_finish,
+        letter_height_mm: config.letter_height_mm,
+        letter_qty: config.letter_qty,
+        panel_material: config.panel_material,
+        panel_finish: config.panel_finish,
+        illuminated: config.illuminated,
+    };
+    return JSON.stringify(pricingFields);
+}
 
 export function StepEstimate() {
     const { config, setEstimate, estimateResult, setStep } = useWizard();
-    const [loading, setLoading] = useState(!estimateResult);
+    const [loading, setLoading] = useState(true);
+    const lastFingerprintRef = useRef<string | null>(null);
     const product = getProductType(config.use_case as UseCase, config.product_type || '');
 
+    // Create a fingerprint of the current config
+    const configFingerprint = useMemo(() => createConfigFingerprint(config), [config]);
+
+    const handleBack = () => {
+        const prevStep = getPrevStep('estimate', config);
+        if (prevStep) {
+            setStep(prevStep);
+        }
+    };
+
     useEffect(() => {
-        if (estimateResult) return;
+        // Only skip if we have a result AND the config hasn't changed
+        if (estimateResult && lastFingerprintRef.current === configFingerprint) {
+            setLoading(false);
+            return;
+        }
+
         let cancelled = false;
 
         async function fetch() {
@@ -32,33 +80,98 @@ export function StepEstimate() {
                     estimated_price_pence: null,
                 });
             }
+            lastFingerprintRef.current = configFingerprint;
             setLoading(false);
         }
 
         fetch();
         return () => { cancelled = true; };
-    }, [config, estimateResult, setEstimate]);
+    }, [config, configFingerprint, estimateResult, setEstimate]);
 
     const summaryItems: { label: string; value: string }[] = [];
     if (product) summaryItems.push({ label: 'product', value: product.label });
-    if (config.width_mm && config.height_mm)
+
+    // Multi-line text flow (new UX)
+    const textLines = config.textLines || [];
+    if (textLines.length > 0) {
+        textLines.forEach((line, index) => {
+            const lineLabel = line.type === 'primary' ? 'primary text' :
+                              line.type === 'secondary' ? 'secondary text' :
+                              line.type === 'tertiary' ? 'tertiary text' : `text ${index + 1}`;
+            if (line.text) {
+                summaryItems.push({ label: lineLabel, value: line.text });
+            }
+            if (line.finish) {
+                summaryItems.push({ label: `${lineLabel} finish`, value: line.finish.replace(/_/g, ' ') });
+            }
+            if (line.size) {
+                const sizeValue = line.size === 'custom' && line.customSizeMm
+                    ? `${line.customSizeMm}mm`
+                    : line.size;
+                summaryItems.push({ label: `${lineLabel} size`, value: sizeValue });
+            }
+        });
+    }
+
+    // Legacy single text flow
+    if (textLines.length === 0 && config.textContent)
+        summaryItems.push({ label: 'text', value: config.textContent });
+    if (config.presence)
+        summaryItems.push({ label: 'style tier', value: config.presence });
+    // Legacy single finish/size (only if no textLines)
+    if (textLines.length === 0 && config.size)
+        summaryItems.push({ label: 'size', value: config.size === 'custom' && config.customSizeMm ? `${config.customSizeMm}mm` : config.size });
+    if (textLines.length === 0 && config.finish)
+        summaryItems.push({ label: 'finish', value: config.finish.replace(/_/g, ' ') });
+
+    // Panel vinyl flow (panel signs without 3D letters)
+    if (config.panelVinylType) {
+        const vinylType = getPanelVinylTypeById(config.panelVinylType);
+        summaryItems.push({ label: 'vinyl type', value: vinylType?.label || config.panelVinylType.replace(/_/g, ' ') });
+    }
+    if (config.vinylColour) {
+        const vinylColour = getVinylColourById(config.vinylColour);
+        summaryItems.push({ label: 'vinyl colour', value: vinylColour?.label || config.vinylColour });
+    }
+    // Panel size (when no text lines - panel vinyl flow)
+    if (textLines.length === 0 && !config.textContent && config.size) {
+        const sizeValue = config.size === 'custom' && config.customSizeMm
+            ? `${config.customSizeMm}mm`
+            : config.size;
+        summaryItems.push({ label: 'panel size', value: sizeValue });
+    }
+
+    // Illumination
+    if (config.illuminationType)
+        summaryItems.push({ label: 'illumination', value: config.illuminationType === 'none' ? 'non-illuminated' : config.illuminationType });
+    if (config.lightColour && config.illuminationType !== 'none')
+        summaryItems.push({ label: 'light colour', value: config.lightColour.replace(/_/g, ' ') });
+    if (config.installation?.type)
+        summaryItems.push({ label: 'delivery', value: config.installation.type === 'professional' ? 'installed' : config.installation.type.replace(/_/g, ' ') });
+
+    // Legacy fields (for old configure flow)
+    if (!config.presence && config.width_mm && config.height_mm)
         summaryItems.push({ label: 'size', value: `${config.width_mm} × ${config.height_mm} mm` });
-    if (config.panel_material)
+    if (textLines.length === 0 && !config.finish && config.panel_material)
         summaryItems.push({ label: 'material', value: config.panel_material.toLowerCase() });
-    if (config.panel_finish)
+    if (textLines.length === 0 && !config.finish && config.panel_finish)
         summaryItems.push({ label: 'finish', value: config.panel_finish.toLowerCase() });
     if (config.letter_type && config.letter_qty)
         summaryItems.push({ label: 'letters', value: `${config.letter_qty} × ${config.letter_height_mm ? config.letter_height_mm + 'mm ' : ''}${config.letter_type.toLowerCase()}` });
     const isLightbox = config.product_type === 'lightbox';
-    if (config.illuminated || isLightbox)
+    if (!config.illuminationType && (config.illuminated || isLightbox))
         summaryItems.push({ label: 'illumination', value: 'led lit' });
-    else if (product?.hasIllumination)
+    else if (!config.illuminationType && product?.hasIllumination)
         summaryItems.push({ label: 'illumination', value: 'non-illuminated' });
 
     return (
         <StepContainer>
-            <button onClick={() => setStep('configure')} className="btn-secondary mb-5 gap-2">
-                <ArrowLeft size={16} strokeWidth={2} /> back
+            <button
+                onClick={handleBack}
+                className="flex items-center gap-1 text-gray-400 text-sm mb-6 -ml-1 hover:text-gray-600 transition-colors"
+            >
+                <ChevronLeft size={18} />
+                <span>Back</span>
             </button>
 
             <div className="text-center">

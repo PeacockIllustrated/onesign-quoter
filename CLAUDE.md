@@ -61,11 +61,59 @@ Each step is a full-screen card with large touch targets. Progress indicator sho
 
 ## UI/UX Principles
 
+> **Full reference:** See `docs/ux-reference.md` for complete UX guidance, product decision tree, and copy guidelines.
+
+### Core Philosophy
+
+This is a **McDonald's kiosk-style** configurator. The goal is qualification + education + confidence — not just pricing.
+
+**The Insight:** Customers don't think in materials. They think "I want my shop to stand out." We translate goals → products → specs.
+
+### The 8 UX Commandments
+
+1. **Max 4-6 choices per screen** — Prevent choice paralysis
+2. **Visual tiles > text lists** — Show, don't tell
+3. **Default selections pre-chosen** — Reduce cognitive load
+4. **"Skip / Not sure" always available** — Safety escape
+5. **Reassurance copy everywhere** — "Most popular", "Our team will check"
+6. **One question per screen** — Progressive disclosure
+7. **Progress bar always visible** — Reduce abandonment
+8. **48px+ touch targets** — Kiosk-friendly
+
+### Technical Requirements
+
 - **Web-first with kiosk feel:** App-style UI, touch-friendly, no browser chrome feel
 - **Touch-friendly:** 48px+ touch targets, generous spacing
 - **Guided wizard:** One section per screen, progress bar visible
 - **Brand:** Gilroy font, monochrome palette, sharp borders
 - **Idle timeout:** Resets to welcome after 3 minutes of inactivity (configurable)
+
+### Customer Flow
+
+```
+Welcome
+  → Use Case ("What are you making?")
+  → Sign Style (Product type with badges)
+  → Design Source ("I have a design" / "I have logo" / "I need help")
+  → [If need help] Presence → Finish → Text → Size → Illumination
+  → Installation & Delivery
+  → Estimate
+  → Contact Details
+  → Confirmation
+```
+
+### Smart Routing
+
+- **Have design** → Skip letter configuration, go to installation
+- **No illumination** → Skip light colour step
+- **DIY/Supply only** → Skip location details
+
+### Copy Style
+
+- Questions as headings: "What are you making?" not "Select use case"
+- Friendly options: "How bold?" not "What mm height?"
+- Badges: "Most popular", "Recommended", "Premium"
+- Reassurance: "Our team reviews every quote"
 
 ---
 

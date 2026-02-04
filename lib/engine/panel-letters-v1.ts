@@ -203,9 +203,20 @@ export function calculatePanelLettersV1(
         let leds_count = 0;
         let led_cost_pence = 0;
         if (set.illuminated) {
-            const leds_per_letter = rateCard.ledsPerLetterByHeight.get(set.height_mm) || 0;
-            leds_count = set.qty * leds_per_letter;
-            led_cost_pence = leds_count * led_unit_cost;
+            // Use pre-calculated illumination cost if available (from Excel with markup)
+            const illuminationCostPerLetter = rateCard.illuminationCostByHeight.get(set.height_mm);
+            if (illuminationCostPerLetter) {
+                // Use pre-calculated cost (includes material + LED markups from Excel)
+                led_cost_pence = set.qty * illuminationCostPerLetter;
+                // Still calculate LED count for transformer sizing
+                const leds_per_letter = rateCard.ledsPerLetterByHeight.get(set.height_mm) || 0;
+                leds_count = set.qty * leds_per_letter;
+            } else {
+                // Fallback: calculate from LED unit cost
+                const leds_per_letter = rateCard.ledsPerLetterByHeight.get(set.height_mm) || 0;
+                leds_count = set.qty * leds_per_letter;
+                led_cost_pence = leds_count * led_unit_cost;
+            }
         }
         const total_pence = base_cost_pence + led_cost_pence;
         letter_sets_breakdown.push({

@@ -1,7 +1,14 @@
 'use client';
 
 import { useState, useCallback, useEffect, type ReactNode } from 'react';
-import { WizardContext, initialWizardState, type WizardState, type WizardStep } from '@/lib/wizard-store';
+import {
+    WizardContext,
+    initialWizardState,
+    getNextStep,
+    getPrevStep,
+    type WizardState,
+    type WizardStep,
+} from '@/lib/wizard-store';
 import type { WizardConfig } from '@/lib/schemas';
 
 const IDLE_TIMEOUT_MS = 3 * 60 * 1000; // 3 minutes
@@ -19,6 +26,8 @@ export function WizardProvider({ children }: { children: ReactNode }) {
         setState(prev => ({
             ...prev,
             config: { ...prev.config, ...updates },
+            // Clear cached estimate when config changes - forces recalculation
+            estimateResult: null,
         }));
     }, []);
 
@@ -29,6 +38,27 @@ export function WizardProvider({ children }: { children: ReactNode }) {
     const reset = useCallback(() => {
         setState(initialWizardState);
         setIdleWarning(false);
+    }, []);
+
+    // Navigation helpers using smart routing
+    const goNext = useCallback(() => {
+        setState(prev => {
+            const nextStep = getNextStep(prev.step, prev.config);
+            if (nextStep) {
+                return { ...prev, step: nextStep };
+            }
+            return prev;
+        });
+    }, []);
+
+    const goBack = useCallback(() => {
+        setState(prev => {
+            const prevStep = getPrevStep(prev.step, prev.config);
+            if (prevStep) {
+                return { ...prev, step: prevStep };
+            }
+            return prev;
+        });
     }, []);
 
     const dismissWarning = useCallback(() => {
@@ -68,7 +98,7 @@ export function WizardProvider({ children }: { children: ReactNode }) {
     }, [state.step, reset]);
 
     return (
-        <WizardContext.Provider value={{ ...state, setStep, updateConfig, setEstimate, reset }}>
+        <WizardContext.Provider value={{ ...state, setStep, updateConfig, setEstimate, reset, goNext, goBack }}>
             {children}
             {/* iOS-style bottom sheet idle warning */}
             {idleWarning && (

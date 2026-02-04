@@ -88,9 +88,19 @@ export async function loadKioskConfig(): Promise<KioskConfig | null> {
         for (const row of rows) {
             const key = row.key as keyof KioskConfig;
             if (key in DEFAULTS && key !== 'markup_percent') {
-                const parsed = typeof row.value === 'string'
-                    ? JSON.parse(row.value)
-                    : row.value;
+                let parsed = row.value;
+                // Only parse as JSON if it looks like JSON (starts with { or [)
+                if (typeof row.value === 'string') {
+                    const trimmed = row.value.trim();
+                    if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+                        try {
+                            parsed = JSON.parse(row.value);
+                        } catch {
+                            // If JSON parse fails, use the raw string
+                            parsed = row.value;
+                        }
+                    }
+                }
                 (config as unknown as Record<string, unknown>)[key] = typeof DEFAULTS[key] === 'number'
                     ? Number(parsed)
                     : parsed;

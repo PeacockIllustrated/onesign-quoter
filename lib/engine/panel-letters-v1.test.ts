@@ -3,7 +3,7 @@ import { calculatePanelLettersV1, validatePanelLettersV1 } from './panel-letters
 import type { PanelLettersV1Input, RateCard, TransformerSpec } from './types';
 
 // =============================================================================
-// TEST RATE CARD — mirrors seed data values
+// TEST RATE CARD — mirrors Excel pricing values
 // =============================================================================
 
 function buildTestRateCard(): RateCard {
@@ -11,51 +11,69 @@ function buildTestRateCard(): RateCard {
         pricingSetId: 'test-ps-id',
         pricingSetName: 'Test Rate Card',
         panelPriceByMaterialAndSize: new Map([
-            ['Aluminium 2.5mm::2.4 x 1.2', 4500],
-            ['Aluminium 2.5mm::3 x 1.5', 7000],
-            ['Aluminium 3mm::2.4 x 1.2', 5500],
-            ['Aluminium 3mm::3 x 1.5', 8500],
+            ['Aluminium 2.5mm::2.4 x 1.2', 6100],
+            ['Aluminium 2.5mm::3 x 1.5', 8700],
+            ['Aluminium 3mm::2.4 x 1.2', 7500],
+            ['Aluminium 3mm::3 x 1.5', 10500],
         ]),
         finishCostPerM2ByFinish: new Map([
-            ['Powder Coating', 3500],
-            ['Wet Spray', 4000],
-            ['Vinyl Wrap', 3000],
+            ['Powder Coating', 2540],
         ]),
         manufacturingRateByTask: new Map([
-            ['router', 3500],
-            ['fabrication', 4000],
-            ['assembly', 3500],
-            ['vinyl', 3000],
-            ['print', 3000],
+            ['router', 9400],
+            ['fabrication', 6500],
+            ['assembly', 6500],
+            ['vinyl', 9000],
+            ['print', 9000],
         ]),
         ledsPerLetterByHeight: new Map([
-            [50, 1], [100, 2], [150, 3], [200, 4], [250, 5],
-            [300, 6], [400, 8], [500, 10],
+            [50, 2], [100, 3], [150, 5], [200, 7], [250, 9],
+            [300, 12], [350, 14], [400, 15], [450, 17], [500, 18],
+            [550, 20], [600, 21], [650, 28], [700, 36], [750, 43],
+            [800, 51], [850, 54], [900, 57], [950, 59], [1000, 62],
         ]),
         transformerByType: new Map<string, TransformerSpec>([
-            ['20W', { ledCapacity: 20, unitCostPence: 1500 }],
-            ['60W', { ledCapacity: 60, unitCostPence: 2500 }],
-            ['100W', { ledCapacity: 100, unitCostPence: 3500 }],
-            ['150W', { ledCapacity: 150, unitCostPence: 4500 }],
+            ['20W', { ledCapacity: 40, unitCostPence: 1500 }],
+            ['60W', { ledCapacity: 120, unitCostPence: 2500 }],
+            ['100W', { ledCapacity: 200, unitCostPence: 3500 }],
+            ['150W', { ledCapacity: 300, unitCostPence: 4500 }],
         ]),
         opalByTypeAndSheetSize: new Map([
             ['Opal (5mm)::2.4 x 1.2', 6000],
             ['Opal (5mm)::3 x 1.5', 9000],
+            ['Opal (10mm)::2.4 x 1.2', 8000],
+            ['Opal (10mm)::3 x 1.5', 12000],
         ]),
         consumablesByKey: new Map([
             ['led_unit_cost', 45],
         ]),
         letterUnitPriceByTypeFinishHeight: new Map([
-            ['Fabricated::Powder Coating::150', 1600],
-            ['Fabricated::Powder Coating::200', 2200],
-            ['Fabricated::Brushed::150', 1800],
-            ['Komacel::Painted::150', 800],
-            ['Acrylic::Clear::150', 1000],
+            // Fabricated (Excel Final Prices with 120% markup baked in)
+            ['Fabricated::Unfinished::150', 6050],
+            ['Fabricated::Powder Coated::150', 7333],
+            ['Fabricated::Wet Paint::150', 7567],
+            ['Fabricated::Powder Coated::200', 7920],
+            ['Fabricated::Powder Coated::300', 9460],
+            // Komacel (Excel Final Prices with 120% markup baked in)
+            ['Komacel::Unfinished::150', 2090],
+            ['Komacel::Face Fitted::150', 2530],
+            ['Komacel::Rim And Return::150', 2860],
+            // Acrylic (Excel Final Prices with 60% markup baked in)
+            ['Acrylic::Unfinished::50', 1240],
+            ['Acrylic::Face Fitted::150', 1568],
+            ['Acrylic::Rim And Return::150', 1744],
         ]),
         finishRulesByType: new Map([
-            ['Fabricated', new Set(['Powder Coating', 'Wet Spray', 'Brushed', 'Polished'])],
-            ['Komacel', new Set(['Painted', 'Vinyl Faced'])],
-            ['Acrylic', new Set(['Clear', 'Opal', 'Coloured'])],
+            ['Fabricated', new Set(['Unfinished', 'Powder Coated', 'Wet Paint'])],
+            ['Komacel', new Set(['Unfinished', 'Face Fitted', 'Rim And Return'])],
+            ['Acrylic', new Set(['Unfinished', 'Face Fitted', 'Rim And Return'])],
+        ]),
+        // Pre-calculated illumination costs per letter (with markups already applied)
+        illuminationCostByHeight: new Map([
+            [50, 943], [100, 1170], [150, 1476], [200, 1856], [250, 2173],
+            [300, 2626], [350, 3112], [400, 3820], [450, 4680], [500, 5308],
+            [550, 6095], [600, 7136], [650, 8688], [700, 10726], [750, 13388],
+            [800, 14316], [850, 18364], [900, 18712], [950, 18944], [1000, 19292],
         ]),
     };
 }
@@ -76,7 +94,7 @@ function baseInput(): PanelLettersV1Input {
             type: 'Fabricated',
             qty: 8,
             height_mm: 150,
-            finish: 'Powder Coating',
+            finish: 'Powder Coated',
             illuminated: false,
         }],
         labour_hours: {
@@ -87,7 +105,7 @@ function baseInput(): PanelLettersV1Input {
             print: 0,
         },
         transformer_type: '20W',
-        markup_percent: 40,
+        markup_percent: 60,
     };
 }
 
@@ -105,8 +123,8 @@ describe('calculatePanelLettersV1', () => {
         expect(result.ok).toBe(true);
         expect(result.errors).toEqual([]);
         expect(result.line_total_pence).toBeGreaterThan(0);
-        expect(result.costs.panel_material_cost_pence).toBe(4500); // 1 panel × 4500
-        expect(result.costs.letters_total_cost_pence).toBe(8 * 1600); // 8 letters × 1600
+        expect(result.costs.panel_material_cost_pence).toBe(6100); // 1 panel × 6100
+        expect(result.costs.letters_total_cost_pence).toBe(8 * 7333); // 8 letters × 7333
     });
 
     it('applies markup only to materials', () => {
@@ -118,7 +136,7 @@ describe('calculatePanelLettersV1', () => {
             + result.costs.aperture_total_cost_pence
             + result.costs.transformer_cost_pence;
         expect(result.costs.materials_base_pence).toBe(materialBase);
-        expect(result.costs.materials_markup_pence).toBe(Math.round(materialBase * 0.4));
+        expect(result.costs.materials_markup_pence).toBe(Math.round(materialBase * 0.6)); // 60% markup
     });
 
     it('fails validation for missing panel material', () => {
@@ -155,24 +173,25 @@ describe('calculatePanelLettersV1', () => {
         expect(result.costs.aperture_led_cost_pence).toBe(result.derived.aperture_leds * 45);
     });
 
-    it('calculates illuminated letters with LEDs', () => {
+    it('calculates illuminated letters with pre-calculated illumination cost', () => {
         const input: PanelLettersV1Input = {
             ...baseInput(),
             letter_sets: [{
                 type: 'Fabricated',
                 qty: 8,
                 height_mm: 150,
-                finish: 'Powder Coating',
+                finish: 'Powder Coated',
                 illuminated: true,
             }],
         };
 
         const result = calculatePanelLettersV1(input, rateCard);
         expect(result.ok).toBe(true);
-        // 150mm → 3 LEDs per letter × 8 letters = 24 LEDs
-        expect(result.derived.letters_total_leds).toBe(24);
-        expect(result.letter_sets_breakdown[0].leds_count).toBe(24);
-        expect(result.letter_sets_breakdown[0].led_cost_pence).toBe(24 * 45);
+        // 150mm → 5 LEDs per letter × 8 letters = 40 LEDs (for tracking)
+        expect(result.derived.letters_total_leds).toBe(40);
+        expect(result.letter_sets_breakdown[0].leds_count).toBe(40);
+        // Illumination cost uses pre-calculated value: 1476 pence × 8 letters = 11808
+        expect(result.letter_sets_breakdown[0].led_cost_pence).toBe(8 * 1476);
     });
 
     it('warns when too many transformers are needed', () => {
@@ -187,7 +206,7 @@ describe('calculatePanelLettersV1', () => {
                 type: 'Fabricated',
                 qty: 50,
                 height_mm: 150,
-                finish: 'Powder Coating',
+                finish: 'Powder Coated',
                 illuminated: true,
             }],
             transformer_type: '20W',
@@ -203,8 +222,8 @@ describe('calculatePanelLettersV1', () => {
             ...baseInput(),
             overrides: {
                 markup_percent: {
-                    original: 40,
-                    override: 20,
+                    original: 60,
+                    override: 30,
                     reason_code: 'customer_discount',
                     note: 'Loyalty discount',
                 },
@@ -214,7 +233,7 @@ describe('calculatePanelLettersV1', () => {
         const result = calculatePanelLettersV1(input, rateCard);
         expect(result.ok).toBe(true);
         expect(result.costs.materials_markup_pence).toBe(
-            Math.round(result.costs.materials_base_pence * 0.2)
+            Math.round(result.costs.materials_base_pence * 0.3)
         );
     });
 
@@ -223,8 +242,8 @@ describe('calculatePanelLettersV1', () => {
         const result = calculatePanelLettersV1(input, rateCard);
 
         expect(result.ok).toBe(true);
-        // router: 1hr × 3500 + fab: 2hr × 4000 + assy: 2hr × 3500 + vinyl: 1hr × 3000 + print: 0
-        const expectedLabour = 1 * 3500 + 2 * 4000 + 2 * 3500 + 1 * 3000 + 0 * 3000;
+        // router: 1hr × 9400 + fab: 2hr × 6500 + assy: 2hr × 6500 + vinyl: 1hr × 9000 + print: 0
+        const expectedLabour = 1 * 9400 + 2 * 6500 + 2 * 6500 + 1 * 9000 + 0 * 9000;
         expect(result.costs.labour_cost_pence).toBe(expectedLabour);
     });
 
